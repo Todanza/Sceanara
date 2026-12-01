@@ -45,6 +45,7 @@ import { motionLayoutProblems, motionSnapshot } from "./motion-scene";
 import "./lineart-scene";
 import { cleanLineartSpec, harmoniseCast } from "./lineart-spec";
 import { themeById } from "./motion-themes";
+import { paletteDrift } from "./production-bible";
 
 export interface Ctx {
   settings: Settings;
@@ -97,6 +98,7 @@ function sceneMeta(raw: unknown, base?: Scene): Scene {
     camera: { from: camera(cam.from, c0.from), to: camera(cam.to, c0.to) },
     transition: raw.transition === "cut" ? "cut" : raw.transition === "fade" ? "fade" : base?.transition ?? "fade",
     caption: "caption" in raw ? caption(raw.caption) : base?.caption ?? null,
+    cast: Array.isArray(raw.cast) ? raw.cast.filter((n): n is string => typeof n === "string" && !!n.trim()).map((n) => n.trim()) : base?.cast,
     format: base?.format,
     html: base?.html,
     three: base?.three,
@@ -474,6 +476,7 @@ export async function generateVisuals(ctx: Ctx, ids: string[]): Promise<void> {
       );
       if (ctx.cancelled()) return revert(ctx, id);
       patchScene(ctx, id, { ...art, format: "svg", html: undefined, status: "ready" });
+      warnPaletteDrift(ctx, scene.title, [art.background, ...art.layers.map((l) => l.svg)].join(" "));
     } catch (e) {
       if (ctx.cancelled() || isCancelled(e)) return revert(ctx, id);
       patchScene(ctx, id, { status: "error", error: errMsg(e) });
@@ -481,6 +484,12 @@ export async function generateVisuals(ctx: Ctx, ids: string[]): Promise<void> {
     }
   });
   harmoniseLineartCast(ctx);
+}
+
+/** Logs when an SVG scene's saturated colours stray from the fixed palette (no change to the scene). */
+function warnPaletteDrift(ctx: Ctx, title: string, svg: string): void {
+  const d = paletteDrift(svg, ctx.get().look.palette);
+  if (d && d.ratio > 0.5) ctx.log(`팔레트 이탈 (${title}): 채도 있는 색 ${d.total}개 중 ${d.off.length}개가 팔레트 밖입니다 (${d.off.slice(0, 5).join(", ")})`, "error");
 }
 
 /** Line-art scenes are staged in parallel: afterwards, give each recurring character the look of its first scene. */

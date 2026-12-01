@@ -5,6 +5,7 @@ import { NarrationSettings } from "./NarrationSettings";
 import { SceneFormatSettings } from "./SceneFormatSettings";
 import type { Settings } from "../types";
 import { THEMES } from "../lib/motion-themes";
+import { ProductionBible } from "./ProductionBible";
 
 const PRESETS = [
   "따뜻한 색감의 플랫 일러스트, 부드러운 그라디언트, 그림책 느낌",
@@ -158,6 +159,7 @@ export function StylePanel({ project, update, busy, onAnalyze, onGenerateNarrati
       </div>
         </>
       )}
+      {!lecture && <ProductionBible project={project} update={update} log={log} />}
       {project.bible && (
         <details className="field">
           <summary>{lecture ? "발표 자료 메모 (자동 생성: 청중, 핵심 용어, 자료 속 숫자)" : "등장인물·배경 설정 (자동 생성)"}</summary>

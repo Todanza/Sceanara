@@ -116,6 +116,8 @@ export interface Scene {
   camera: { from: Camera; to: Camera };
   transition: "cut" | "fade";
   caption?: Caption | null;
+  /** Names of fixed cast members in this scene (set by the storyboard; empty or missing = unknown). */
+  cast?: string[];
   status: "pending" | "generating" | "ready" | "error";
   error?: string;
 }
@@ -169,6 +171,27 @@ export interface Reference {
   note: string;
 }
 
+/** A character fixed by the author (production bible). */
+export interface CastMember {
+  id: string;
+  /** Name as it appears in the story; the storyboard tags scenes with it. */
+  name: string;
+  /** One English sentence of fixed appearance, at most 40 words, no lighting / angle / emotion. */
+  token: string;
+  notes: string;
+}
+
+/** The film's fixed look (production bible). */
+export interface LookBible {
+  /** One visual signature for the whole film. */
+  anchor: string;
+  /** Hex colours, e.g. "#b3412d". */
+  palette: string[];
+  /** Things never to show. */
+  negative: string;
+  notes: string;
+}
+
 export interface StoryRange {
   start: number;
   end: number;
@@ -183,8 +206,12 @@ export interface Project {
   style: StyleSettings;
   references: Reference[];
   styleGuide: string;
-  /** Recurring characters / places visual bible, kept consistent across scenes. */
+  /** Recurring characters / places visual bible, written by the model and rebuilt on every storyboard. */
   bible: string;
+  /** Characters fixed by the author; never touched by the model (lib/production-bible.ts). */
+  cast: CastMember[];
+  /** Look fixed by the author; never touched by the model. */
+  look: LookBible;
   scenes: Scene[];
 }
 
@@ -213,6 +240,8 @@ export function newProject(): Project {
     references: [],
     styleGuide: "",
     bible: "",
+    cast: [],
+    look: { anchor: "", palette: [], negative: "", notes: "" },
     scenes: [],
   };
 }
@@ -226,7 +255,10 @@ export function normalizeProject(p: Partial<Project>): Project {
   if (style.threeAuthoring !== "code") style.threeAuthoring = "spec";
   if (typeof style.theme !== "string" || !style.theme) style.theme = "corporate";
   const kind = p.kind === "lecture" ? "lecture" : "story";
-  return { ...base, ...p, kind, style } as Project;
+  const cast = Array.isArray(p.cast) ? p.cast : [];
+  const look = { ...base.look, ...(p.look ?? {}) };
+  if (!Array.isArray(look.palette)) look.palette = [];
+  return { ...base, ...p, kind, style, cast, look } as Project;
 }
 
 export function designSize(aspect: Aspect): { w: number; h: number } {

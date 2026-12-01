@@ -4,6 +4,7 @@ import { SPEC_DOC, HUMAN_ANIMATIONS } from "./three-spec";
 import { MOTION_DOC, splitSentences } from "./motion-spec";
 import type { MotionTheme } from "./motion-themes";
 import { LINEART_DOC } from "./lineart-spec";
+import { castBlock as fixedCastBlock, castTagRule, lookBlock } from "./production-bible";
 
 export type Task =
   | "storyboard"
@@ -52,6 +53,8 @@ function styleBlock(p: Project): string {
   return [
     `Frame: ${d.w}x${d.h} design pixels (aspect ${p.style.aspect}).`,
     `Art style: ${p.style.artStyle || "clean flat illustration"}.`,
+    lookBlock(p),
+    fixedCastBlock(p),
     p.styleGuide ? `Style guide derived from the user's reference material (follow it closely):\n${p.styleGuide}` : "",
     p.bible ? `Visual bible (recurring characters and places, keep them consistent):\n${p.bible}` : "",
   ]
@@ -70,11 +73,12 @@ Requirements:
 - Camera zoom is between 1 and 1.6; x/y is the focus point (0..1). Use gentle Ken Burns moves that suit the action.
 - "caption" is null, or {"text": "...", "position": "top"|"center"|"bottom"} only for title cards, place/time labels or sound effects.
 - "transition" is "fade" or "cut".
-- Also return "bible": a concise English description of every recurring character (age, build, hair, clothing colours, distinctive features) and recurring place, so illustrators draw them consistently. ${p.bible ? "Extend the existing bible below rather than contradicting it." : ""}
+- Also return "bible": a concise English description of every recurring character (age, build, hair, clothing colours, distinctive features) and recurring place, so illustrators draw them consistently. ${p.bible ? "Extend the existing bible below rather than contradicting it." : ""}${p.cast.some((m) => m.token.trim()) ? " Characters in the fixed cast below are already described; copy their appearance from it instead of inventing another." : ""}
+${castTagRule(p)}
 
 ${styleBlock(p)}
 ${prev ? `\nPreviously in the video:\n${prev}\n` : ""}
-Return: {"bible": "...", "scenes": [${SCENE_SCHEMA}]}
+Return: {"bible": "...", "scenes": [${castTagRule(p) ? SCENE_SCHEMA.replace(/\n\}$/, ',\n  "cast": ["names from the fixed cast who appear in this scene"]\n}') : SCENE_SCHEMA}]}
 
 STORY EXCERPT:
 <<<STORY
@@ -99,7 +103,7 @@ function sceneBrief(s: Scene): string {
 What happens: ${s.summary}
 Narration: ${s.narration}
 Mood: ${s.mood ?? ""}
-Visual description: ${s.visualDescription}
+Visual description: ${s.visualDescription}${s.cast?.length ? `\nFixed cast in this scene: ${s.cast.join(", ")}` : ""}
 Camera: zoom ${s.camera.from.zoom} at (${s.camera.from.x}, ${s.camera.from.y}) -> zoom ${s.camera.to.zoom} at (${s.camera.to.x}, ${s.camera.to.y}). Keep key subjects inside the area the camera frames.
 Duration: ${s.duration}s${
     s.caption?.text
@@ -680,7 +684,8 @@ SPEC FORMAT
 ${LINEART_DOC}`;
 }
 
-const lineartBible = (p: Project): string => (p.bible ? `\nVISUAL BIBLE\n${p.bible}\n` : "");
+const lineartBible = (p: Project): string =>
+  [lookBlock(p), fixedCastBlock(p), p.bible ? `VISUAL BIBLE\n${p.bible}` : ""].filter(Boolean).map((b) => `\n${b}\n`).join("");
 
 export function lineartSpecPrompt(p: Project, s: Scene): string {
   return `Stage this scene as a line-art scene spec.
