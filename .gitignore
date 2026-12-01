@@ -1,0 +1,12 @@
+*.log
+*.scenara.json.bak
+.DS_Store
+dist
+exports
+node_modules
+render/.cache
+render/.test
+render/node_modules
+render/out
+src-tauri/gen
+src-tauri/target

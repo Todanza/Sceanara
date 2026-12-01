@@ -1,0 +1,42 @@
+[package]
+name = "scenara"
+version = "0.1.0"
+description = "Story-to-video generator driven by subscription LLM CLIs"
+edition = "2021"
+default-run = "scenara"
+
+[lib]
+name = "scenara_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "io-util", "time", "macros", "rt", "sync"] }
+base64 = "0.22"
+urlencoding = "2"
+# Narration TTS (Supertonic runs on ONNX Runtime; binaries fetched at build time)
+ort = "=2.0.0-rc.15"
+ndarray = "0.17"
+rand = "0.8"
+rand_distr = "0.4"
+hound = "3.5"
+unicode-normalization = "0.1"
+regex = "1"
+anyhow = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+futures-util = "0.3"
+
+[[bin]]
+name = "scenara"
+path = "src/main.rs"
+
+# Dev helper used by the browser dev bridge (`pnpm dev`) to reach the same TTS code.
+[[bin]]
+name = "scenara-tts"
+path = "src/bin/scenara-tts.rs"
